@@ -196,177 +196,135 @@ function registerGlobalShortcuts() {
 }
 
 function setupIpcHandlers() {
-  // Notification handler
-  ipcMain.handle('show-notification', (event, options) => {
-    try {
-      if (Notification.isSupported()) {
-        const notification = new Notification({
-          title: options.title,
-          body: options.body,
-          icon: options.icon || path.join(__dirname, 'assets/icon.png'),
-          silent: false
-        });
-        
-        notification.show();
-        
-        // Optional: Handle notification click
-        notification.on('click', () => {
-          if (mainWindow) {
-            if (mainWindow.isMinimized()) mainWindow.restore();
-            mainWindow.focus();
-          }
-        });
-        
-        return true;
-      } else {
-        return false;
+  const handleIpc = (channel, handler, errorReturnValue) => {
+    ipcMain.handle(channel, async (event, ...args) => {
+      try {
+        return await handler(event, ...args);
+      } catch (error) {
+        if (channel !== 'show-notification') {
+          console.error(`Error in IPC handler for ${channel}:`, error);
+        }
+        if (errorReturnValue !== undefined) {
+          return errorReturnValue;
+        }
+        throw error;
       }
-    } catch (error) {
-      return false;
+    });
+  };
+
+  // Notification handler
+  handleIpc('show-notification', (event, options) => {
+    if (Notification.isSupported()) {
+      const notification = new Notification({
+        title: options.title,
+        body: options.body,
+        icon: options.icon || path.join(__dirname, 'assets/icon.png'),
+        silent: false
+      });
+
+      notification.show();
+
+      // Optional: Handle notification click
+      notification.on('click', () => {
+        if (mainWindow) {
+          if (mainWindow.isMinimized()) mainWindow.restore();
+          mainWindow.focus();
+        }
+      });
+
+      return true;
     }
-  });
+    return false;
+  }, false);
 
   // Get projects - only return active projects
-  ipcMain.handle('db-get-projects', () => {
-    try {
-      const projects = db.prepare('SELECT * FROM projects WHERE status = ? ORDER BY id').all('active');
-      return projects;
-    } catch (error) {
-      console.error('Error getting projects:', error);
-      return [];
-    }
-  });
+  handleIpc('db-get-projects', () => {
+    return db.prepare('SELECT * FROM projects WHERE status = ? ORDER BY id').all('active');
+  }, []);
   
   // Get deleted projects - return projects with status 'deleted'
-  ipcMain.handle('db-get-deleted-projects', () => {
+  handleIpc('db-get-deleted-projects', () => {
+    // First try to get from projects table with status 'deleted'
+    const deletedProjects = db.prepare('SELECT * FROM projects WHERE status = ? ORDER BY deleted_at DESC').all('deleted');
+
+    // Also get from the old deleted_projects table for backwards compatibility
+    let oldDeletedProjects = [];
     try {
-      // First try to get from projects table with status 'deleted'
-      const deletedProjects = db.prepare('SELECT * FROM projects WHERE status = ? ORDER BY deleted_at DESC').all('deleted');
-      
-      // Also get from the old deleted_projects table for backwards compatibility
-      let oldDeletedProjects = [];
-      try {
-        oldDeletedProjects = db.prepare('SELECT * FROM deleted_projects ORDER BY deleted_at DESC').all();
-      } catch (error) {
-        // Table might not exist, ignore
-      }
-      
-      // Combine both sources, remove duplicates
-      const allDeleted = [...deletedProjects, ...oldDeletedProjects];
-      const uniqueDeleted = allDeleted.filter((project, index, array) => 
-        array.findIndex(p => p.id === project.id) === index
-      );
-      
-      return uniqueDeleted;
+      oldDeletedProjects = db.prepare('SELECT * FROM deleted_projects ORDER BY deleted_at DESC').all();
     } catch (error) {
-      console.error('Error getting deleted projects:', error);
-      return [];
+      // Table might not exist, ignore
     }
-  });
+
+    // Combine both sources, remove duplicates
+    const allDeleted = [...deletedProjects, ...oldDeletedProjects];
+    return allDeleted.filter((project, index, array) =>
+      array.findIndex(p => p.id === project.id) === index
+    );
+  }, []);
   
   // Add project
-  ipcMain.handle('db-add-project', (event, project) => {
-    try {
-      const stmt = db.prepare('INSERT INTO projects (name, color, status) VALUES (?, ?, ?)');
-      const result = stmt.run(project.name, project.color, 'active');
-      return { ...project, id: result.lastInsertRowid, status: 'active' };
-    } catch (error) {
-      console.error('Error adding project:', error);
-      throw error;
-    }
+  handleIpc('db-add-project', (event, project) => {
+    const stmt = db.prepare('INSERT INTO projects (name, color, status) VALUES (?, ?, ?)');
+    const result = stmt.run(project.name, project.color, 'active');
+    return { ...project, id: result.lastInsertRowid, status: 'active' };
   });
   
   // Update project
-  ipcMain.handle('db-update-project', (event, id, updates) => {
-    try {
-      const stmt = db.prepare('UPDATE projects SET name = ?, color = ? WHERE id = ?');
-      stmt.run(updates.name, updates.color, id);
-      return true;
-    } catch (error) {
-      console.error('Error updating project:', error);
-      throw error;
-    }
+  handleIpc('db-update-project', (event, id, updates) => {
+    const stmt = db.prepare('UPDATE projects SET name = ?, color = ? WHERE id = ?');
+    stmt.run(updates.name, updates.color, id);
+    return true;
   });
   
   // Delete project - FIXED: Use soft delete (change status instead of deleting)
-  ipcMain.handle('db-delete-project', (event, id) => {
-    try {
-      // Soft delete: Just change status to 'deleted' and set deleted_at timestamp
-      const stmt = db.prepare('UPDATE projects SET status = ?, deleted_at = CURRENT_TIMESTAMP WHERE id = ?');
-      stmt.run('deleted', id);
-      
-      console.log(`Project ${id} soft-deleted (status changed to 'deleted')`);
-      return true;
-    } catch (error) {
-      console.error('Error soft-deleting project:', error);
-      throw error;
-    }
+  handleIpc('db-delete-project', (event, id) => {
+    // Soft delete: Just change status to 'deleted' and set deleted_at timestamp
+    const stmt = db.prepare('UPDATE projects SET status = ?, deleted_at = CURRENT_TIMESTAMP WHERE id = ?');
+    stmt.run('deleted', id);
+
+    console.log(`Project ${id} soft-deleted (status changed to 'deleted')`);
+    return true;
   });
   
   // Restore project - FIXED: Change status back to active
-  ipcMain.handle('db-restore-project', (event, id) => {
+  handleIpc('db-restore-project', (event, id) => {
+    // Restore: Change status back to 'active' and clear deleted_at
+    const stmt = db.prepare('UPDATE projects SET status = ?, deleted_at = NULL WHERE id = ?');
+    stmt.run('active', id);
+
+    // Also remove from old deleted_projects table if it exists there
     try {
-      // Restore: Change status back to 'active' and clear deleted_at
-      const stmt = db.prepare('UPDATE projects SET status = ?, deleted_at = NULL WHERE id = ?');
-      stmt.run('active', id);
-      
-      // Also remove from old deleted_projects table if it exists there
-      try {
-        db.prepare('DELETE FROM deleted_projects WHERE id = ?').run(id);
-      } catch (error) {
-        // Table might not exist or record not there, ignore
-      }
-      
-      console.log(`Project ${id} restored (status changed to 'active')`);
-      return true;
+      db.prepare('DELETE FROM deleted_projects WHERE id = ?').run(id);
     } catch (error) {
-      console.error('Error restoring project:', error);
-      throw error;
+      // Table might not exist or record not there, ignore
     }
+
+    console.log(`Project ${id} restored (status changed to 'active')`);
+    return true;
   });
   
   // Get time entries
-  ipcMain.handle('db-get-time-entries', () => {
-    try {
-      return db.prepare('SELECT * FROM time_entries ORDER BY date DESC, created_at DESC').all();
-    } catch (error) {
-      console.error('Error getting time entries:', error);
-      return [];
-    }
-  });
+  handleIpc('db-get-time-entries', () => {
+    return db.prepare('SELECT * FROM time_entries ORDER BY date DESC, created_at DESC').all();
+  }, []);
   
   // Add time entry
-  ipcMain.handle('db-add-time-entry', (event, entry) => {
-    try {
-      const stmt = db.prepare('INSERT INTO time_entries (project_id, project_name, project_color, date, duration, type) VALUES (?, ?, ?, ?, ?, ?)');
-      const result = stmt.run(entry.projectId, entry.projectName, entry.projectColor, entry.date, entry.duration, entry.type);
-      return { ...entry, id: result.lastInsertRowid };
-    } catch (error) {
-      console.error('Error adding time entry:', error);
-      throw error;
-    }
+  handleIpc('db-add-time-entry', (event, entry) => {
+    const stmt = db.prepare('INSERT INTO time_entries (project_id, project_name, project_color, date, duration, type) VALUES (?, ?, ?, ?, ?, ?)');
+    const result = stmt.run(entry.projectId, entry.projectName, entry.projectColor, entry.date, entry.duration, entry.type);
+    return { ...entry, id: result.lastInsertRowid };
   });
   
   // Update time entry
-  ipcMain.handle('db-update-time-entry', (event, id, updates) => {
-    try {
-      const stmt = db.prepare('UPDATE time_entries SET project_id = ?, project_name = ?, project_color = ?, duration = ? WHERE id = ?');
-      stmt.run(updates.projectId, updates.projectName, updates.projectColor, updates.duration, id);
-      return true;
-    } catch (error) {
-      console.error('Error updating time entry:', error);
-      throw error;
-    }
+  handleIpc('db-update-time-entry', (event, id, updates) => {
+    const stmt = db.prepare('UPDATE time_entries SET project_id = ?, project_name = ?, project_color = ?, duration = ? WHERE id = ?');
+    stmt.run(updates.projectId, updates.projectName, updates.projectColor, updates.duration, id);
+    return true;
   });
   
   // Delete time entry
-  ipcMain.handle('db-delete-time-entry', (event, id) => {
-    try {
-      db.prepare('DELETE FROM time_entries WHERE id = ?').run(id);
-      return true;
-    } catch (error) {
-      console.error('Error deleting time entry:', error);
-      throw error;
-    }
+  handleIpc('db-delete-time-entry', (event, id) => {
+    db.prepare('DELETE FROM time_entries WHERE id = ?').run(id);
+    return true;
   });
 }
