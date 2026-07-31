@@ -6,26 +6,25 @@ const Database = require('better-sqlite3');
 let mainWindow;
 let db;
 
-// Initialize database
-function initDatabase() {
+function ensureDatabaseDirectory() {
   // Use Documents folder instead of userData for OneDrive sync
   const documentsPath = app.getPath('documents');
   const timeTrackingFolder = path.join(documentsPath, 'TimeTracking');
   
   // Create TimeTracking folder if it doesn't exist
-  const fs = require('fs');
   if (!fs.existsSync(timeTrackingFolder)) {
     fs.mkdirSync(timeTrackingFolder, { recursive: true });
   }
   
-  const dbPath = path.join(timeTrackingFolder, 'timetracking.db');
-  db = new Database(dbPath);
-  
+  return timeTrackingFolder;
+}
+
+function runDatabaseMigrations(database) {
   // Enable foreign keys
-  db.pragma('foreign_keys = ON');
+  database.pragma('foreign_keys = ON');
   
   // Create tables
-  db.exec(`
+  database.exec(`
     CREATE TABLE IF NOT EXISTS projects (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
@@ -57,22 +56,32 @@ function initDatabase() {
   
   // Add status and deleted_at columns if they don't exist
   try {
-    const result = db.prepare("PRAGMA table_info(projects)").all();
+    const result = database.prepare("PRAGMA table_info(projects)").all();
     const hasStatusColumn = result.some(column => column.name === 'status');
     const hasDeletedAtColumn = result.some(column => column.name === 'deleted_at');
     
     if (!hasStatusColumn) {
-      db.exec(`ALTER TABLE projects ADD COLUMN status TEXT DEFAULT 'active'`);
-      db.exec(`UPDATE projects SET status = 'active' WHERE status IS NULL`);
+      database.exec(`ALTER TABLE projects ADD COLUMN status TEXT DEFAULT 'active'`);
+      database.exec(`UPDATE projects SET status = 'active' WHERE status IS NULL`);
     }
     
     if (!hasDeletedAtColumn) {
-      db.exec(`ALTER TABLE projects ADD COLUMN deleted_at DATETIME NULL`);
+      database.exec(`ALTER TABLE projects ADD COLUMN deleted_at DATETIME NULL`);
     }
   } catch (error) {
     // Columns might already exist or table is new
     console.log('Database schema already up to date');
   }
+}
+
+// Initialize database
+function initDatabase() {
+  const timeTrackingFolder = ensureDatabaseDirectory();
+
+  const dbPath = path.join(timeTrackingFolder, 'timetracking.db');
+  db = new Database(dbPath);
+
+  runDatabaseMigrations(db);
 }
 
 function createWindow() {
