@@ -83,7 +83,7 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       preload: path.join(__dirname, 'preload.js'),
-      webSecurity: false
+      webSecurity: true
     },
     icon: path.join(__dirname, 'assets/icon.png'),
     resizable: true,
