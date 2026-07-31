@@ -375,11 +375,6 @@ const TimeTrackingApp = () => {
           // Use the actual calculated time instead of just prev + 1
           const newSeconds = actualSeconds;
           
-          // Debug every 5 seconds to avoid spam
-          if (newSeconds % 5 === 0 && newSeconds !== prev) {
-            console.log(`Timer sync: Expected ${newSeconds}s, had ${prev}s for ${currentTimerRef.current?.name}`);
-          }
-          
           return newSeconds;
         });
       }, 250); // Update every 250ms for smoother display and better background handling
