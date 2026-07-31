@@ -1,6 +1,6 @@
 // src/renderer.js - Complete Final Version with Auto-Save on App Close
 
-const { useState, useEffect } = React;
+const { useState, useEffect, useMemo } = React;
 const { createRoot } = ReactDOM;
 
 // Predefined color palette (16 distinct colors)
@@ -889,7 +889,8 @@ const TimeTrackingApp = () => {
   };
 
   // Filter active projects
-  const activeProjects = projects.filter(p => p.status === 'active');
+  const activeProjects = useMemo(() => projects.filter(p => p.status === 'active'), [projects]);
+  const activeProjectIds = useMemo(() => new Set(activeProjects.map(p => p.id)), [activeProjects]);
 
   return (
     <div className="max-w-md mx-auto bg-gray-50 min-h-screen">
@@ -1159,7 +1160,7 @@ const TimeTrackingApp = () => {
                               ></div>
                               <span className="truncate">{entry.projectName}</span>
                               {/* Show indicator for deleted projects */}
-                              {!activeProjects.find(p => p.id === entry.projectId) && (
+                              {!activeProjectIds.has(entry.projectId) && (
                                 <span className="text-xs text-gray-400 italic">(deleted)</span>
                               )}
                             </div>
