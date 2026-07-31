@@ -1,51 +1,61 @@
 const { performance } = require('perf_hooks');
 
-// Setup mock data
-const activeProjects = Array.from({ length: 100 }, (_, i) => ({ id: i, status: 'active' }));
-const accumulatedEntries = Array.from({ length: 1000 }, (_, i) => ({ projectId: Math.floor(Math.random() * 200) }));
+// Generate large number of projects
+const N = 10000;
+const deletedProjects = [];
+for (let i = 0; i < N; i++) {
+  deletedProjects.push({ id: i, name: `Project ${i}` });
+}
 
-function baseline() {
-  let deletedCount = 0;
-  for (const entry of accumulatedEntries) {
-    if (!activeProjects.find(p => p.id === entry.projectId)) {
-      deletedCount++;
+// Generate some old ones that overlap
+const oldDeletedProjects = [];
+for (let i = N/2; i < N + N/2; i++) {
+  oldDeletedProjects.push({ id: i, name: `Project ${i}` });
+}
+
+const allDeleted = [...deletedProjects, ...oldDeletedProjects];
+
+function oldDedupe() {
+  const start = performance.now();
+  const res = allDeleted.filter((project, index, array) =>
+    array.findIndex(p => p.id === project.id) === index
+  );
+  const end = performance.now();
+  return { time: end - start, size: res.length };
+}
+
+function newDedupe() {
+  const start = performance.now();
+  const seen = new Set();
+  const res = allDeleted.filter(project => {
+    if (seen.has(project.id)) {
+      return false;
+    }
+    seen.add(project.id);
+    return true;
+  });
+  const end = performance.now();
+  return { time: end - start, size: res.length };
+}
+
+function newDedupeMap() {
+  const start = performance.now();
+  const map = new Map();
+  for (const p of allDeleted) {
+    if (!map.has(p.id)) {
+      map.set(p.id, p);
     }
   }
-  return deletedCount;
+  const res = Array.from(map.values());
+  const end = performance.now();
+  return { time: end - start, size: res.length };
 }
 
-function optimized() {
-  let deletedCount = 0;
-  const activeProjectIds = new Set(activeProjects.map(p => p.id));
-  for (const entry of accumulatedEntries) {
-    if (!activeProjectIds.has(entry.projectId)) {
-      deletedCount++;
-    }
-  }
-  return deletedCount;
-}
+const res1 = oldDedupe();
+console.log(`Old Dedupe (O(N^2)): ${res1.time.toFixed(2)} ms, size: ${res1.size}`);
 
-// Warmup
-for (let i = 0; i < 100; i++) {
-  baseline();
-  optimized();
-}
+const res2 = newDedupe();
+console.log(`New Dedupe (Set): ${res2.time.toFixed(2)} ms, size: ${res2.size}`);
 
-// Measure baseline
-const startBase = performance.now();
-for (let i = 0; i < 1000; i++) {
-  baseline();
-}
-const endBase = performance.now();
-
-// Measure optimized
-const startOpt = performance.now();
-for (let i = 0; i < 1000; i++) {
-  optimized();
-}
-const endOpt = performance.now();
-
-console.log(`Baseline: ${(endBase - startBase).toFixed(2)}ms`);
-console.log(`Optimized: ${(endOpt - startOpt).toFixed(2)}ms`);
-const improvement = ((endBase - startBase) / (endOpt - startOpt)).toFixed(2);
-console.log(`Improvement: ${improvement}x faster`);
+const res3 = newDedupeMap();
+console.log(`New Dedupe (Map): ${res3.time.toFixed(2)} ms, size: ${res3.size}`);
