@@ -284,9 +284,14 @@ function setupIpcHandlers() {
 
     // Combine both sources, remove duplicates
     const allDeleted = [...deletedProjects, ...oldDeletedProjects];
-    return allDeleted.filter((project, index, array) =>
-      array.findIndex(p => p.id === project.id) === index
-    );
+    const seen = new Set();
+    return allDeleted.filter(project => {
+      if (seen.has(project.id)) {
+        return false;
+      }
+      seen.add(project.id);
+      return true;
+    });
   }, []);
   
   // Add project
