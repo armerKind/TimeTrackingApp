@@ -122,6 +122,24 @@ app.whenReady().then(() => {
       createWindow();
     }
   });
+
+  // Security best practices: limit navigation and window creation
+  app.on('web-contents-created', (event, contents) => {
+    contents.on('will-navigate', (event, navigationUrl) => {
+      // Prevent all navigation away from our index.html
+      const parsedUrl = new URL(navigationUrl);
+      if (parsedUrl.protocol !== 'file:') {
+        event.preventDefault();
+        console.warn(`Blocked attempt to navigate to: ${navigationUrl}`);
+      }
+    });
+
+    contents.setWindowOpenHandler(({ url }) => {
+      // Deny all new window creations
+      console.warn(`Blocked attempt to open new window for url: ${url}`);
+      return { action: 'deny' };
+    });
+  });
 });
 
 app.on('before-quit', async (event) => {
