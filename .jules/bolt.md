@@ -1,0 +1,3 @@
+## 2024-05-18 - Unmemoized O(N) operations in 250ms render loop
+**Learning:** The `TimeTrackingApp` top-level component updates its `timerSeconds` state every 250ms while a timer is active, triggering a full re-render. Functions that filter or reduce the entire `timeEntries` array (like `getTimeForDate` and `getTotalWeekTime`) were executing on every tick, causing O(N) array scans 4 times a second.
+**Action:** Always memoize derived data (e.g., grouping `timeEntries` by date into an O(1) lookup dictionary) and expensive array operations when working in components that have high-frequency state updates like this 250ms timer loop.

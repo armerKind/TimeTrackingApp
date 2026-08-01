@@ -592,7 +592,7 @@ const TimeTrackingApp = () => {
     return weekDates;
   };
 
-  const weekDates = getCurrentWeekDates(selectedWeekOffset);
+  const weekDates = useMemo(() => getCurrentWeekDates(selectedWeekOffset), [selectedWeekOffset]);
   const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   // Week navigation helper functions
@@ -731,10 +731,22 @@ const TimeTrackingApp = () => {
     }
   };
 
+  // Group time entries by date for O(1) lookups
+  const entriesByDate = useMemo(() => {
+    const grouped = {};
+    timeEntries.forEach(entry => {
+      if (!grouped[entry.date]) {
+        grouped[entry.date] = [];
+      }
+      grouped[entry.date].push(entry);
+    });
+    return grouped;
+  }, [timeEntries]);
+
   // Data retrieval functions
   const getTimeForDate = (date) => {
     const dateStr = typeof date === 'string' ? date : date.toISOString().split('T')[0];
-    return timeEntries.filter(entry => entry.date === dateStr);
+    return entriesByDate[dateStr] || [];
   };
 
   const getAccumulatedTimeForDate = (date) => {
@@ -763,11 +775,8 @@ const TimeTrackingApp = () => {
   };
 
   const getTotalWeekTime = () => {
-    return timeEntries.reduce((total, entry) => {
-      const isInSelectedWeek = weekDates.some(date => 
-        date.toISOString().split('T')[0] === entry.date
-      );
-      return isInSelectedWeek ? total + entry.duration : total;
+    return weekDates.reduce((total, date) => {
+      return total + getTotalTimeForDate(date);
     }, 0);
   };
 
