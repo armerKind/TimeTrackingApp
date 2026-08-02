@@ -116,7 +116,8 @@ const ColorPicker = ({ selectedColor, onColorChange, className = "" }) => {
               : 'border-gray-300 hover:border-gray-500'
           }`}
           style={{ backgroundColor: color }}
-          title={color}
+          title={`Select color ${color}`}
+          aria-label={`Select color ${color}`}
         />
       ))}
     </div>
@@ -1005,6 +1006,8 @@ const TimeTrackingApp = () => {
                     <button
                       onClick={stopTimer}
                       className="p-1 bg-red-500 text-white rounded hover:bg-red-600 transition-colors"
+                      title="Stop Timer"
+                      aria-label="Stop Timer"
                     >
                       <SquareIcon />
                     </button>
@@ -1037,6 +1040,8 @@ const TimeTrackingApp = () => {
                           ? 'bg-yellow-50 border-yellow-200 text-yellow-700'
                           : 'bg-white border-gray-200 hover:bg-gray-50'
                       }`}
+                      title={isRunning ? "Pause Timer" : "Start Timer"}
+                      aria-label={isRunning ? "Pause Timer" : "Start Timer"}
                     >
                       <div className="flex items-center space-x-2">
                         <div 
@@ -1298,12 +1303,16 @@ const TimeTrackingApp = () => {
                               <button
                                 onClick={saveEntryEdits}
                                 className="p-1 text-green-500 hover:bg-green-50 rounded transition-colors"
+                                title="Save Entry Edits"
+                                aria-label="Save Entry Edits"
                               >
                                 <CheckIcon />
                               </button>
                               <button
                                 onClick={cancelEditingEntry}
                                 className="p-1 text-gray-500 hover:bg-gray-50 rounded transition-colors"
+                                title="Cancel Entry Edits"
+                                aria-label="Cancel Entry Edits"
                               >
                                 <XIcon />
                               </button>
@@ -1323,12 +1332,16 @@ const TimeTrackingApp = () => {
                               <button
                                 onClick={() => startEditingEntry(entry)}
                                 className="p-1 text-blue-500 hover:bg-blue-50 rounded transition-colors"
+                                title="Edit Entry"
+                                aria-label="Edit Entry"
                               >
                                 <EditIcon />
                               </button>
                               <button
                                 onClick={() => deleteEntry(entry.id)}
                                 className="p-1 text-red-500 hover:bg-red-50 rounded transition-colors"
+                                title="Delete Entry"
+                                aria-label="Delete Entry"
                               >
                                 <TrashIcon />
                               </button>
@@ -1367,12 +1380,16 @@ const TimeTrackingApp = () => {
                             <button
                               onClick={saveProjectEdits}
                               className="p-1 text-green-500 hover:bg-green-50 rounded transition-colors"
+                              title="Save Project Edits"
+                              aria-label="Save Project Edits"
                             >
                               <CheckIcon />
                             </button>
                             <button
                               onClick={cancelEditingProject}
                               className="p-1 text-gray-500 hover:bg-gray-50 rounded transition-colors"
+                              title="Cancel Project Edits"
+                              aria-label="Cancel Project Edits"
                             >
                               <XIcon />
                             </button>
@@ -1394,12 +1411,16 @@ const TimeTrackingApp = () => {
                             <button
                               onClick={() => startEditingProject(project)}
                               className="p-1 text-blue-500 hover:bg-blue-50 rounded transition-colors"
+                              title="Edit Project"
+                              aria-label="Edit Project"
                             >
                               <EditIcon />
                             </button>
                             <button
                               onClick={() => deleteProject(project.id)}
                               className="p-1 text-red-500 hover:bg-red-50 rounded transition-colors"
+                              title="Delete Project"
+                              aria-label="Delete Project"
                             >
                               <TrashIcon />
                             </button>
@@ -1428,6 +1449,8 @@ const TimeTrackingApp = () => {
                         <button
                           onClick={() => restoreProject(project.id)}
                           className="p-1 text-green-500 hover:bg-green-50 rounded transition-colors"
+                          title="Restore Project"
+                          aria-label="Restore Project"
                         >
                           <RotateIcon />
                         </button>
