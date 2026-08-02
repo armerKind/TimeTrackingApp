@@ -136,11 +136,8 @@ app.whenReady().then(() => {
   app.on('web-contents-created', (event, contents) => {
     contents.on('will-navigate', (event, navigationUrl) => {
       // Prevent all navigation away from our index.html
-      const parsedUrl = new URL(navigationUrl);
-      if (parsedUrl.protocol !== 'file:') {
-        event.preventDefault();
-        console.warn(`Blocked attempt to navigate to: ${navigationUrl}`);
-      }
+      event.preventDefault();
+      console.warn(`Blocked attempt to navigate to: ${navigationUrl}`);
     });
 
     contents.setWindowOpenHandler(({ url }) => {
@@ -234,7 +231,7 @@ function setupIpcHandlers() {
         if (errorReturnValue !== undefined) {
           return errorReturnValue;
         }
-        throw error;
+        throw new Error('An internal error occurred in the IPC handler');
       }
     });
   };

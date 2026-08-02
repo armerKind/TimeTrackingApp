@@ -2,3 +2,8 @@
 **Vulnerability:** The application was missing a Content Security Policy (CSP) in `src/index.html` and lacked event listeners to prevent unhandled navigations and window creations in `main.js`.
 **Learning:** By default, Electron lacks a strict CSP if not explicitly defined and will process arbitrary URLs and window opens if `will-navigate` or `setWindowOpenHandler` are not restricted. Although `nodeIntegration: false` and `contextIsolation: true` were set, missing CSP combined with unhandled navigations provides XSS avenues and can lead to opening external unverified resources or potentially reading local files inadvertently if an XSS attack occurs.
 **Prevention:** Always enforce a strict CSP in the renderer HTML file (e.g. `default-src 'self'`) and globally listen to the `app.on('web-contents-created')` event to block `will-navigate` and deny unexpected `setWindowOpenHandler` requests.
+
+## 2023-10-25 - Local File Exposure in Electron will-navigate Event
+**Vulnerability:** The application was using a weak protocol check (`parsedUrl.protocol !== 'file:'`) in the `will-navigate` event listener to prevent navigation. This allowed an attacker to execute a directory traversal or local file exposure attack by navigating the single-page application to a local `file://` URI.
+**Learning:** Only checking for non-`file:` protocols in an Electron `will-navigate` handler does not mitigate local file exposure, as it explicitly permits navigations to any local file. For a Single-Page Application (SPA), all cross-document navigations should be completely prevented because the SPA never legally initiates such navigations.
+**Prevention:** Unconditionally call `event.preventDefault()` in the `will-navigate` event listener.
