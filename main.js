@@ -234,7 +234,8 @@ function setupIpcHandlers() {
         if (errorReturnValue !== undefined) {
           return errorReturnValue;
         }
-        throw error;
+        // Fail securely: Do not leak stack traces or internal DB paths to renderer
+        throw new Error('An internal error occurred during the IPC operation');
       }
     });
   };
