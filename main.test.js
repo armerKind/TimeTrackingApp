@@ -100,7 +100,7 @@ describe('db-add-project', () => {
     // Suppress console.error for this test as the handler catches and logs it
     const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-    await expect(addProjectHandler({}, project)).rejects.toThrow('Database connection failed');
+    await expect(addProjectHandler({}, project)).rejects.toThrow('An internal error occurred during the IPC operation');
 
     expect(consoleSpy).toHaveBeenCalledWith(
       'Error adding project:',
