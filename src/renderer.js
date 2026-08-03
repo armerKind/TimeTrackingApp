@@ -593,7 +593,7 @@ const TimeTrackingApp = () => {
     return weekDates;
   };
 
-  const weekDates = getCurrentWeekDates(selectedWeekOffset);
+  const weekDates = useMemo(() => getCurrentWeekDates(selectedWeekOffset), [selectedWeekOffset]);
   const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   // Week navigation helper functions
