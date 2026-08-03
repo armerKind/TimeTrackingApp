@@ -234,7 +234,8 @@ function setupIpcHandlers() {
         if (errorReturnValue !== undefined) {
           return errorReturnValue;
         }
-        throw error;
+        // Fail securely: Do not leak stack traces or internal DB paths to renderer
+        throw new Error('An internal error occurred during the IPC operation');
       }
     });
   };
@@ -295,17 +296,27 @@ function setupIpcHandlers() {
   }, []);
   
   // Add project
-  handleIpc('db-add-project', (event, project) => {
-    const stmt = db.prepare('INSERT INTO projects (name, color, status) VALUES (?, ?, ?)');
-    const result = stmt.run(project.name, project.color, 'active');
-    return { ...project, id: result.lastInsertRowid, status: 'active' };
+  handleIpc('db-add-project', async (event, project) => {
+    try {
+      const stmt = db.prepare('INSERT INTO projects (name, color, status) VALUES (?, ?, ?)');
+      const result = stmt.run(project.name, project.color, 'active');
+      return { ...project, id: result.lastInsertRowid, status: 'active' };
+    } catch (error) {
+      console.error('Error adding project:', error);
+      throw error;
+    }
   });
   
   // Update project
   handleIpc('db-update-project', (event, id, updates) => {
-    const stmt = db.prepare('UPDATE projects SET name = ?, color = ? WHERE id = ?');
-    stmt.run(updates.name, updates.color, id);
-    return true;
+    try {
+      const stmt = db.prepare('UPDATE projects SET name = ?, color = ? WHERE id = ?');
+      stmt.run(updates.name, updates.color, id);
+      return true;
+    } catch (error) {
+      console.error('Error updating project:', error);
+      throw error;
+    }
   });
   
   // Delete project - FIXED: Use soft delete (change status instead of deleting)
