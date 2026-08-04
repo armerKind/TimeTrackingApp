@@ -882,7 +882,24 @@ const TimeTrackingApp = () => {
     Object.values(accumulatedData).forEach(item => {
       const hours = item.hours.toFixed(2);
       const formattedDate = item.date;
-      const projectName = item.projectName.includes(',') ? `"${item.projectName}"` : item.projectName;
+
+      // Prevent CSV Injection (Formula Injection)
+      let safeProjectName = item.projectName;
+
+      // Escape double quotes by doubling them up as per CSV spec
+      if (safeProjectName.includes('"')) {
+        safeProjectName = safeProjectName.replace(/"/g, '""');
+      }
+
+      // Prefix with a single quote if it starts with formula injection characters
+      if (/^[=+\-@\t\r]/.test(safeProjectName)) {
+        safeProjectName = "'" + safeProjectName;
+      }
+
+      // Wrap in double quotes if it contains commas, newlines, or quotes
+      const needsQuotes = safeProjectName.includes(',') || safeProjectName.includes('\n') || safeProjectName.includes('"');
+      const projectName = needsQuotes ? `"${safeProjectName}"` : safeProjectName;
+
       const types = Array.from(item.types).join('+');
       csvContent += `${projectName},${formattedDate},${hours},${types}\n`;
     });
