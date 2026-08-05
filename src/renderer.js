@@ -853,6 +853,21 @@ const TimeTrackingApp = () => {
     const formatDateForFilename = (date) => {
       return date.toISOString().split('T')[0];
     };
+
+    // Helper to sanitize CSV fields to prevent CSV Injection (CWE-1236)
+    // and properly escape quotes
+    const escapeCsvField = (field) => {
+      let result = String(field);
+      // Prevent formula injection
+      if (/^[=+\-@\t\r]/.test(result)) {
+        result = "'" + result;
+      }
+      // Escape double quotes and wrap in quotes if necessary
+      if (result.includes('"') || result.includes(',') || result.includes('\n')) {
+        result = `"${result.replace(/"/g, '""')}"`;
+      }
+      return result;
+    };
     
     let csvContent = "Project,Date,Hours,Type\n";
     
@@ -882,8 +897,8 @@ const TimeTrackingApp = () => {
     Object.values(accumulatedData).forEach(item => {
       const hours = item.hours.toFixed(2);
       const formattedDate = item.date;
-      const projectName = item.projectName.includes(',') ? `"${item.projectName}"` : item.projectName;
-      const types = Array.from(item.types).join('+');
+      const projectName = escapeCsvField(item.projectName);
+      const types = escapeCsvField(Array.from(item.types).join('+'));
       csvContent += `${projectName},${formattedDate},${hours},${types}\n`;
     });
 
