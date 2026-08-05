@@ -753,42 +753,47 @@ const TimeTrackingApp = () => {
     return entriesByDate.get(dateStr) || [];
   };
 
-  const getAccumulatedTimeForDate = (date) => {
-    const entries = getTimeForDate(date);
-    const accumulated = {};
-    
-    entries.forEach(entry => {
-      if (accumulated[entry.project_id]) {
-        accumulated[entry.project_id].duration += entry.duration;
-      } else {
-        accumulated[entry.project_id] = {
-          projectId: entry.project_id,
-          projectName: entry.project_name,
-          projectColor: entry.project_color,
-          duration: entry.duration
-        };
+  // ⚡ Bolt: Memoize the entire week's derived data in a single pass.
+  // Previously, the app ran O(N) filters and aggregations 28 times per render
+  // (7 days * 4 helper functions). Now we calculate it once and reuse it.
+  const weekData = useMemo(() => {
+    let totalWeekTime = 0;
+    const days = weekDates.map(date => {
+      const dateStr = date.toISOString().split('T')[0];
+      const entries = entriesByDate.get(dateStr) || [];
+
+      const accumulated = {};
+      let totalDayTime = 0;
+
+      for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i];
+        totalDayTime += entry.duration;
+        totalWeekTime += entry.duration;
+
+        if (accumulated[entry.project_id]) {
+          accumulated[entry.project_id].duration += entry.duration;
+        } else {
+          accumulated[entry.project_id] = {
+            projectId: entry.project_id,
+            projectName: entry.project_name,
+            projectColor: entry.project_color,
+            duration: entry.duration
+          };
+        }
       }
+
+      return {
+        date,
+        accumulatedEntries: Object.values(accumulated),
+        totalTime: totalDayTime
+      };
     });
     
-    return Object.values(accumulated);
-  };
-
-  const getTotalTimeForDate = (date) => {
-    const entries = getTimeForDate(date);
-    return entries.reduce((total, entry) => total + entry.duration, 0);
-  };
-
-  const getTotalWeekTime = () => {
-    let total = 0;
-    for (let i = 0; i < weekDates.length; i++) {
-      const dateStr = weekDates[i].toISOString().split('T')[0];
-      const entries = entriesByDate.get(dateStr) || [];
-      for (let j = 0; j < entries.length; j++) {
-        total += entries[j].duration;
-      }
-    }
-    return total;
-  };
+    return {
+      totalTime: totalWeekTime,
+      days
+    };
+  }, [weekDates, entriesByDate]);
 
   // Entry editing functions
   const startEditingEntry = (entry) => {
@@ -1149,7 +1154,7 @@ const TimeTrackingApp = () => {
                 <div className="flex justify-between items-center">
                   <span className="text-sm font-medium">Week total</span>
                   <span className="text-lg font-bold text-blue-600">
-                    {formatHours(getTotalWeekTime())}
+                    {formatHours(weekData.totalTime)}
                   </span>
                 </div>
               </div>
@@ -1165,9 +1170,8 @@ const TimeTrackingApp = () => {
               
               {/* Week Overview */}
               <div className="space-y-2">
-                {weekDates.map((date, index) => {
-                  const accumulatedEntries = getAccumulatedTimeForDate(date);
-                  const totalTime = getTotalTimeForDate(date);
+                {weekData.days.map((dayData, index) => {
+                  const { date, accumulatedEntries, totalTime } = dayData;
                   const isToday = date.toDateString() === new Date().toDateString();
                   
                   return (
