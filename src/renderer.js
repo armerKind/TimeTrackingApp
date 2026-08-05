@@ -1200,6 +1200,7 @@ const TimeTrackingApp = () => {
                 <h3 className="text-sm font-medium mb-3">New Project</h3>
                 <div className="space-y-3">
                   <input
+                    aria-label="New project name"
                     type="text"
                     value={newProjectName}
                     onChange={(e) => setNewProjectName(e.target.value)}
@@ -1228,6 +1229,7 @@ const TimeTrackingApp = () => {
                 <h3 className="text-sm font-medium mb-3">Manual Entry</h3>
                 <div className="space-y-2">
                   <select
+                    aria-label="Select project for manual entry"
                     value={selectedProject?.id || ''}
                     onChange={(e) => setSelectedProject(activeProjects.find(p => p.id === parseInt(e.target.value)))}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1239,6 +1241,7 @@ const TimeTrackingApp = () => {
                   </select>
                   <div className="flex space-x-2">
                     <input
+                      aria-label="Manual entry hours"
                       type="number"
                       value={manualHours}
                       onChange={(e) => setManualHours(e.target.value)}
@@ -1248,6 +1251,7 @@ const TimeTrackingApp = () => {
                       className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                     <input
+                      aria-label="Manual entry minutes"
                       type="number"
                       value={manualMinutes}
                       onChange={(e) => setManualMinutes(e.target.value)}
@@ -1258,6 +1262,7 @@ const TimeTrackingApp = () => {
                     />
                   </div>
                   <input
+                    aria-label="Manual entry date"
                     type="date"
                     value={manualDate}
                     onChange={(e) => setManualDate(e.target.value)}
@@ -1277,6 +1282,7 @@ const TimeTrackingApp = () => {
                 <h3 className="text-sm font-medium mb-3">Edit Entries</h3>
                 <div className="space-y-2">
                   <input
+                    aria-label="Select date to edit entries"
                     type="date"
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
@@ -1288,6 +1294,7 @@ const TimeTrackingApp = () => {
                         {editingEntry === entry.id ? (
                           <div className="space-y-2">
                             <select
+                              aria-label="Edit entry project"
                               value={editEntryProject?.id || ''}
                               onChange={(e) => setEditEntryProject(activeProjects.find(p => p.id === parseInt(e.target.value)))}
                               className="w-full border border-gray-300 rounded px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1299,6 +1306,7 @@ const TimeTrackingApp = () => {
                             </select>
                             <div className="flex space-x-2">
                               <input
+                                aria-label="Edit entry hours"
                                 type="number"
                                 value={editEntryHours}
                                 onChange={(e) => setEditEntryHours(e.target.value)}
@@ -1308,6 +1316,7 @@ const TimeTrackingApp = () => {
                                 className="flex-1 border border-gray-300 rounded px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                               />
                               <input
+                                aria-label="Edit entry minutes"
                                 type="number"
                                 value={editEntryMinutes}
                                 onChange={(e) => setEditEntryMinutes(e.target.value)}
@@ -1381,6 +1390,7 @@ const TimeTrackingApp = () => {
                       {editingProject === project.id ? (
                         <div className="space-y-3 flex-1">
                           <input
+                            aria-label="Edit project name"
                             type="text"
                             value={editProjectName}
                             onChange={(e) => setEditProjectName(e.target.value)}
