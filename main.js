@@ -2,6 +2,7 @@ const { app, BrowserWindow, globalShortcut, ipcMain, Notification } = require('e
 const path = require('path');
 const fs = require('fs');
 const Database = require('better-sqlite3');
+const { autoUpdater } = require('electron-updater');
 
 let mainWindow;
 let db;
@@ -120,6 +121,9 @@ app.whenReady().then(() => {
   initDatabase();
   createWindow();
   setupIpcHandlers();
+
+  // Check for updates
+  autoUpdater.checkForUpdatesAndNotify();
 
   // Register shortcuts after window is fully loaded
   mainWindow.webContents.once('did-finish-load', () => {

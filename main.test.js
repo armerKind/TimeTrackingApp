@@ -1,3 +1,9 @@
+
+jest.mock('electron-updater', () => ({
+  autoUpdater: {
+    checkForUpdatesAndNotify: jest.fn()
+  }
+}));
 const { ipcMain } = require('electron');
 const Database = require('better-sqlite3');
 const fs = require('fs');
@@ -14,6 +20,7 @@ jest.mock('electron', () => {
     app: {
       getPath: jest.fn().mockReturnValue('/mock/path'),
       whenReady: jest.fn().mockResolvedValue(),
+      getVersion: jest.fn().mockReturnValue('1.0.3'),
       setAppUserModelId: jest.fn(),
       on: jest.fn(),
       exit: jest.fn(),
