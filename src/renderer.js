@@ -1223,6 +1223,7 @@ const TimeTrackingApp = () => {
                     value={newProjectName}
                     onChange={(e) => setNewProjectName(e.target.value)}
                     placeholder="Project name"
+                    aria-label="New project name"
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <div className="space-y-2">
@@ -1249,6 +1250,7 @@ const TimeTrackingApp = () => {
                   <select
                     value={selectedProject?.id || ''}
                     onChange={(e) => setSelectedProject(activeProjects.find(p => p.id === parseInt(e.target.value)))}
+                    aria-label="Select project for manual entry"
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="">Select project</option>
@@ -1262,6 +1264,7 @@ const TimeTrackingApp = () => {
                       value={manualHours}
                       onChange={(e) => setManualHours(e.target.value)}
                       placeholder="Hours"
+                      aria-label="Manual entry hours"
                       min="0"
                       max="24"
                       className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1271,6 +1274,7 @@ const TimeTrackingApp = () => {
                       value={manualMinutes}
                       onChange={(e) => setManualMinutes(e.target.value)}
                       placeholder="Min"
+                      aria-label="Manual entry minutes"
                       min="0"
                       max="59"
                       className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1280,6 +1284,7 @@ const TimeTrackingApp = () => {
                     type="date"
                     value={manualDate}
                     onChange={(e) => setManualDate(e.target.value)}
+                    aria-label="Manual entry date"
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <button
@@ -1299,6 +1304,7 @@ const TimeTrackingApp = () => {
                     type="date"
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
+                    aria-label="Select date to edit entries"
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <div className="space-y-2 max-h-48 overflow-y-auto">
@@ -1309,6 +1315,7 @@ const TimeTrackingApp = () => {
                             <select
                               value={editEntryProject?.id || ''}
                               onChange={(e) => setEditEntryProject(activeProjects.find(p => p.id === parseInt(e.target.value)))}
+                              aria-label="Select project for edited entry"
                               className="w-full border border-gray-300 rounded px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                             >
                               <option value="">Select project</option>
@@ -1322,6 +1329,7 @@ const TimeTrackingApp = () => {
                                 value={editEntryHours}
                                 onChange={(e) => setEditEntryHours(e.target.value)}
                                 placeholder="Hours"
+                                aria-label="Edit entry hours"
                                 min="0"
                                 max="24"
                                 className="flex-1 border border-gray-300 rounded px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1331,6 +1339,7 @@ const TimeTrackingApp = () => {
                                 value={editEntryMinutes}
                                 onChange={(e) => setEditEntryMinutes(e.target.value)}
                                 placeholder="Min"
+                                aria-label="Edit entry minutes"
                                 min="0"
                                 max="59"
                                 className="flex-1 border border-gray-300 rounded px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1405,6 +1414,7 @@ const TimeTrackingApp = () => {
                             onChange={(e) => setEditProjectName(e.target.value)}
                             className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                             placeholder="Project name"
+                            aria-label="Edit project name"
                           />
                           <div className="space-y-2">
                             <label className="text-xs font-medium text-gray-700">Choose color:</label>
