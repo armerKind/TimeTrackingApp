@@ -1162,7 +1162,9 @@ const TimeTrackingApp = () => {
               {/* Export Button */}
               <button
                 onClick={exportData}
-                className="w-full flex items-center justify-center space-x-2 bg-green-500 text-white py-2 px-4 rounded-lg hover:bg-green-600 transition-colors"
+                disabled={weekData.totalTime === 0}
+                title={weekData.totalTime === 0 ? 'No time data to export for this week' : `Export data for ${getWeekDisplayText()}`}
+                className="w-full flex items-center justify-center space-x-2 bg-green-500 text-white py-2 px-4 rounded-lg hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <DownloadIcon />
                 <span className="text-sm">Export {getWeekDisplayText()}</span>
@@ -1235,7 +1237,9 @@ const TimeTrackingApp = () => {
                   </div>
                   <button
                     onClick={addProject}
-                    className="w-full flex items-center justify-center space-x-2 bg-blue-500 text-white py-2 px-3 rounded-lg hover:bg-blue-600 transition-colors text-sm"
+                    disabled={newProjectName.trim() === ''}
+                    title={newProjectName.trim() === '' ? 'Enter a project name to create' : 'Create project'}
+                    className="w-full flex items-center justify-center space-x-2 bg-blue-500 text-white py-2 px-3 rounded-lg hover:bg-blue-600 transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <PlusIcon />
                     <span>Create</span>
@@ -1289,7 +1293,9 @@ const TimeTrackingApp = () => {
                   />
                   <button
                     onClick={addManualEntry}
-                    className="w-full bg-blue-500 text-white py-2 px-3 rounded-lg hover:bg-blue-600 transition-colors text-sm"
+                    disabled={!selectedProject || (parseInt(manualHours || 0) === 0 && parseInt(manualMinutes || 0) === 0)}
+                    title={!selectedProject ? 'Select a project to add time' : (parseInt(manualHours || 0) === 0 && parseInt(manualMinutes || 0) === 0) ? 'Enter a duration greater than 0' : 'Add manual entry'}
+                    className="w-full bg-blue-500 text-white py-2 px-3 rounded-lg hover:bg-blue-600 transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Add
                   </button>
