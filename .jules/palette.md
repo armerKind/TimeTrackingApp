@@ -5,3 +5,6 @@
 ## 2026-08-04 - Missing Accessible Names on Form Inputs
 **Learning:** This app's form fields (such as inputs and selects) initially lacked `aria-label` attributes or explicit associated `<label>` elements, rendering them inaccessible or unclear to screen reader users.
 **Action:** When adding new form elements (like text inputs, number inputs, or dropdown selects), always ensure they either have an explicitly associated visible label (`<label htmlFor="...">`) or a descriptive `aria-label` attribute if a visible label is visually omitted for design reasons.
+## 2024-05-18 - Missing Disabled States on Form Submissions
+**Learning:** This app's form submission buttons (like "Create" and "Add") previously lacked visual and programmatic disabled states when required fields were missing, leading to silent failures and a confusing user experience. Users rely on immediate visual feedback to understand if an action is available.
+**Action:** Always ensure that form submission buttons have an explicitly defined `disabled` state with accompanying visual feedback (`disabled:opacity-50 disabled:cursor-not-allowed`) and a `title` tooltip explaining *why* the action is currently unavailable when preconditions are not met.
