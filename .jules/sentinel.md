@@ -11,3 +11,8 @@
 **Vulnerability:** The CSV export function did not sanitize project names or other fields, making it vulnerable to CSV injection (CWE-1236) if an attacker crafted a project name starting with special formula characters (e.g., `=`, `+`, `-`, `@`).
 **Learning:** Even internal data that is user-controlled (like project names) can be weaponized when exported to a format like CSV which is commonly opened in spreadsheet software that executes formulas.
 **Prevention:** Always escape CSV fields by prepending a single quote to strings that begin with formula characters and ensure proper quoting/escaping of double quotes and commas within the field.
+
+## 2024-05-18 - IPC Event Object Leak in contextBridge
+**Vulnerability:** Context Isolation bypass / Privilege Escalation. Passing `callback` directly to `ipcRenderer.on` forwards the raw IPC `event` object (including `event.sender`, which is the internal `ipcRenderer` instance) to the unprivileged renderer context.
+**Learning:** `contextBridge` does not automatically strip the `event` object in asynchronous callbacks attached via `ipcRenderer.on`. Any direct forwarding of IPC events exposes internal Electron APIs to the frontend.
+**Prevention:** Always strip the `event` object in `preload.js` before calling renderer-provided callbacks. Use an anonymous wrapper function like `(_event, data) => callback(null, data)` to only pass the safe data payload.
