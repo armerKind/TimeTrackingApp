@@ -53,6 +53,12 @@ function runDatabaseMigrations(database) {
       color TEXT NOT NULL,
       deleted_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    -- ⚡ Bolt: Added composite index on date and created_at
+    -- This prevents O(N log N) in-memory sorting overhead when fetching time entries,
+    -- since the application queries them with 'ORDER BY date DESC, created_at DESC'.
+    CREATE INDEX IF NOT EXISTS idx_time_entries_date_created
+    ON time_entries(date DESC, created_at DESC);
   `);
   
   // Add status and deleted_at columns if they don't exist
