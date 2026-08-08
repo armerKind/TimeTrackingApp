@@ -11,3 +11,7 @@
 **Vulnerability:** The CSV export function did not sanitize project names or other fields, making it vulnerable to CSV injection (CWE-1236) if an attacker crafted a project name starting with special formula characters (e.g., `=`, `+`, `-`, `@`).
 **Learning:** Even internal data that is user-controlled (like project names) can be weaponized when exported to a format like CSV which is commonly opened in spreadsheet software that executes formulas.
 **Prevention:** Always escape CSV fields by prepending a single quote to strings that begin with formula characters and ensure proper quoting/escaping of double quotes and commas within the field.
+## 2025-05-18 - [Context Isolation Bypass via IPC Event]
+**Vulnerability:** The IPC renderer setup in `preload.js` was passing the complete callback arguments including the `event` object directly to the renderer process via `ipcRenderer.on`.
+**Learning:** Passing the Electron `IpcRendererEvent` object exposes the `event.sender` (which is the `ipcRenderer` instance) directly to the renderer context. This allows a potentially compromised renderer to bypass `contextIsolation` and send unmediated IPC messages back to the main process.
+**Prevention:** Always intercept IPC callbacks in the preload script to strip or nullify the `event` object before forwarding the actual payload arguments to the renderer's callback (e.g., `(_event, ...args) => callback(null, ...args)`).
