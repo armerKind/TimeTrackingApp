@@ -1235,7 +1235,9 @@ const TimeTrackingApp = () => {
                   </div>
                   <button
                     onClick={addProject}
-                    className="w-full flex items-center justify-center space-x-2 bg-blue-500 text-white py-2 px-3 rounded-lg hover:bg-blue-600 transition-colors text-sm"
+                    disabled={!newProjectName.trim()}
+                    title={!newProjectName.trim() ? "Project name is required" : "Create project"}
+                    className="w-full flex items-center justify-center space-x-2 bg-blue-500 text-white py-2 px-3 rounded-lg hover:bg-blue-600 transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <PlusIcon />
                     <span>Create</span>
@@ -1289,7 +1291,9 @@ const TimeTrackingApp = () => {
                   />
                   <button
                     onClick={addManualEntry}
-                    className="w-full bg-blue-500 text-white py-2 px-3 rounded-lg hover:bg-blue-600 transition-colors text-sm"
+                    disabled={!selectedProject || (!parseInt(manualHours) && !parseInt(manualMinutes))}
+                    title={!selectedProject ? "Select a project first" : (!parseInt(manualHours) && !parseInt(manualMinutes)) ? "Enter duration" : "Add manual entry"}
+                    className="w-full bg-blue-500 text-white py-2 px-3 rounded-lg hover:bg-blue-600 transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Add
                   </button>

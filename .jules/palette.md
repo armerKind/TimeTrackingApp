@@ -5,3 +5,7 @@
 ## 2026-08-04 - Missing Accessible Names on Form Inputs
 **Learning:** This app's form fields (such as inputs and selects) initially lacked `aria-label` attributes or explicit associated `<label>` elements, rendering them inaccessible or unclear to screen reader users.
 **Action:** When adding new form elements (like text inputs, number inputs, or dropdown selects), always ensure they either have an explicitly associated visible label (`<label htmlFor="...">`) or a descriptive `aria-label` attribute if a visible label is visually omitted for design reasons.
+
+## 2024-08-08 - Missing Disabled States on Primary Actions
+**Learning:** Primary action buttons in forms (like "Create" project or "Add" manual entry) lack disabled states when preconditions (like a non-empty name, or a selected project with non-zero time) are not met. This forces the user to click the button and wonder why nothing happens, as the underlying functions just silently abort.
+**Action:** Always provide explicit disabled states (with visual feedback like `opacity-50 cursor-not-allowed`) and a `title` tooltip explaining *why* the button is disabled when form preconditions are not met.
