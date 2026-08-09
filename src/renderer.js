@@ -169,10 +169,10 @@ const TimeTrackingApp = () => {
   const timerIntervalRef = React.useRef(null);
 
   // Debug logging function
-  const addDebugLog = (message) => {
+  const addDebugLog = React.useCallback((message) => {
     const timestamp = new Date().toLocaleTimeString();
     setDebugLogs(prev => [...prev.slice(-9), `${timestamp}: ${message}`]);
-  };
+  }, []);
 
   // Database operation functions
   const loadProjects = async () => {
@@ -224,6 +224,8 @@ const TimeTrackingApp = () => {
   const timerSecondsRef = React.useRef(timerSeconds);
   const savingRef = React.useRef(saving);
 
+  const projectsRef = React.useRef(projects);
+
   // Update refs whenever state changes
   useEffect(() => {
     currentTimerRef.current = currentTimer;
@@ -237,6 +239,10 @@ const TimeTrackingApp = () => {
     savingRef.current = saving;
   }, [saving]);
 
+  useEffect(() => {
+    projectsRef.current = projects;
+  }, [projects]);
+
   // Setup global shortcuts listener - FIXED with refs to avoid stale closure
   const handleGlobalShortcut = React.useCallback(async (event, data) => {
     // Immediate exit if already processing a shortcut
@@ -245,8 +251,9 @@ const TimeTrackingApp = () => {
     }
 
     const keyNumber = parseInt(data.key);
-    if (keyNumber >= 1 && keyNumber <= 9 && projects.length >= keyNumber) {
-      const project = projects[keyNumber - 1];
+    const currentProjects = projectsRef.current;
+    if (keyNumber >= 1 && keyNumber <= 9 && currentProjects.length >= keyNumber) {
+      const project = currentProjects[keyNumber - 1];
       if (project) {
         // More aggressive debouncing using ref
         const now = Date.now();
@@ -345,12 +352,19 @@ const TimeTrackingApp = () => {
         }
       }
     }
-  }, [projects, addDebugLog]); // Removed state dependencies to avoid stale closure
+  }, [addDebugLog]); // Removed state dependencies to avoid stale closure
 
   useEffect(() => {
     if (window.electronAPI) {
       window.electronAPI.onGlobalShortcut(handleGlobalShortcut);
+      // We don't have an offGlobalShortcut in preload yet, but just in case one is added,
+      // or to prepare for it, we should theoretically clean it up.
+      // For now, since handleGlobalShortcut is fully stable and only created once on mount,
+      // this useEffect will only run once anyway, preventing the leak entirely!
     }
+    return () => {
+      // If we had window.electronAPI.offGlobalShortcut(handleGlobalShortcut), we'd call it here
+    };
   }, [handleGlobalShortcut]);
 
   // Timer interval effect - BULLETPROOF timing that works through screen locks
