@@ -11,3 +11,8 @@
 **Vulnerability:** The CSV export function did not sanitize project names or other fields, making it vulnerable to CSV injection (CWE-1236) if an attacker crafted a project name starting with special formula characters (e.g., `=`, `+`, `-`, `@`).
 **Learning:** Even internal data that is user-controlled (like project names) can be weaponized when exported to a format like CSV which is commonly opened in spreadsheet software that executes formulas.
 **Prevention:** Always escape CSV fields by prepending a single quote to strings that begin with formula characters and ensure proper quoting/escaping of double quotes and commas within the field.
+
+## 2024-05-18 - [Context Isolation Leak in IPC Event Listeners]
+**Vulnerability:** Passing the `event` object directly to renderer callbacks via `contextBridge` exposes `event.sender` (the `ipcRenderer` instance), breaking context isolation.
+**Learning:** Context isolation aims to separate main process logic/privileged APIs from unprivileged renderer code. Leaking `ipcRenderer` negates this protection and can lead to RCE if an attacker exploits XSS to send arbitrary IPC messages.
+**Prevention:** When exposing IPC events to the renderer via `contextBridge`, always strip the `event` object and only pass the data payload to the callback (e.g., `(_event, ...args) => callback(null, ...args)`).

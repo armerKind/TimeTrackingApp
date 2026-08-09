@@ -15,7 +15,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   deleteTimeEntry: (id) => ipcRenderer.invoke('db-delete-time-entry', id),
   
   // Global shortcuts
-  onGlobalShortcut: (callback) => ipcRenderer.on('global-shortcut', callback),
+  onGlobalShortcut: (callback) => ipcRenderer.on('global-shortcut', (_event, ...args) => callback(null, ...args)),
   
   // Notifications - NEW
   showNotification: (options) => ipcRenderer.invoke('show-notification', options)
