@@ -43,6 +43,7 @@ function runDatabaseMigrations(database) {
       date TEXT,
       duration INTEGER,
       type TEXT,
+      comment TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (project_id) REFERENCES projects (id)
     );
@@ -68,6 +69,13 @@ function runDatabaseMigrations(database) {
     
     if (!hasDeletedAtColumn) {
       database.exec(`ALTER TABLE projects ADD COLUMN deleted_at DATETIME NULL`);
+    }
+
+    // Add comment column to time_entries
+    const timeEntriesResult = database.prepare("PRAGMA table_info(time_entries)").all();
+    const hasCommentColumn = timeEntriesResult.some(column => column.name === 'comment');
+    if (!hasCommentColumn) {
+      database.exec(`ALTER TABLE time_entries ADD COLUMN comment TEXT DEFAULT ''`);
     }
   } catch (error) {
     // Columns might already exist or table is new
@@ -357,21 +365,37 @@ function setupIpcHandlers() {
   
   // Add time entry
   handleIpc('db-add-time-entry', (event, entry) => {
-    const stmt = db.prepare('INSERT INTO time_entries (project_id, project_name, project_color, date, duration, type) VALUES (?, ?, ?, ?, ?, ?)');
-    const result = stmt.run(entry.projectId, entry.projectName, entry.projectColor, entry.date, entry.duration, entry.type);
-    return { ...entry, id: result.lastInsertRowid };
+    const comment = entry.comment || '';
+    const stmt = db.prepare('INSERT INTO time_entries (project_id, project_name, project_color, date, duration, type, comment) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    const result = stmt.run(entry.projectId, entry.projectName, entry.projectColor, entry.date, entry.duration, entry.type, comment);
+    return { ...entry, id: result.lastInsertRowid, comment };
   });
   
   // Update time entry
   handleIpc('db-update-time-entry', (event, id, updates) => {
-    const stmt = db.prepare('UPDATE time_entries SET project_id = ?, project_name = ?, project_color = ?, duration = ? WHERE id = ?');
-    stmt.run(updates.projectId, updates.projectName, updates.projectColor, updates.duration, id);
+    // Legacy support for updates without comments
+    if (updates.comment === undefined) {
+      const stmt = db.prepare('UPDATE time_entries SET project_id = ?, project_name = ?, project_color = ?, duration = ? WHERE id = ?');
+      stmt.run(updates.projectId, updates.projectName, updates.projectColor, updates.duration, id);
+    } else {
+      const stmt = db.prepare('UPDATE time_entries SET project_id = ?, project_name = ?, project_color = ?, duration = ?, comment = ? WHERE id = ?');
+      stmt.run(updates.projectId, updates.projectName, updates.projectColor, updates.duration, updates.comment, id);
+    }
     return true;
   });
   
   // Delete time entry
   handleIpc('db-delete-time-entry', (event, id) => {
     db.prepare('DELETE FROM time_entries WHERE id = ?').run(id);
+    return true;
+  });
+
+  // Update comments in bulk
+  handleIpc('db-update-time-entries-comment', (event, ids, comment) => {
+    if (!Array.isArray(ids) || ids.length === 0) return true;
+    const placeholders = ids.map(() => '?').join(',');
+    const stmt = db.prepare(`UPDATE time_entries SET comment = ? WHERE id IN (${placeholders})`);
+    stmt.run(comment, ...ids);
     return true;
   });
 }

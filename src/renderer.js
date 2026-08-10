@@ -102,6 +102,13 @@ const SettingsIcon = () => (
   </svg>
 );
 
+
+const ChatIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+  </svg>
+);
+
 // Custom Color Picker Component
 const ColorPicker = ({ selectedColor, onColorChange, className = "" }) => {
   return (
@@ -124,6 +131,84 @@ const ColorPicker = ({ selectedColor, onColorChange, className = "" }) => {
   );
 };
 
+
+// Comment Input with Autocomplete
+const CommentInput = ({ value, onChange, usedWords, onBlur }) => {
+  const [suggestion, setSuggestion] = useState('');
+  const [localValue, setLocalValue] = useState(value || '');
+
+  useEffect(() => {
+    setLocalValue(value || '');
+  }, [value]);
+
+  const handleChange = (e) => {
+    const val = e.target.value;
+    setLocalValue(val);
+
+    if (val.trim() === '') {
+      setSuggestion('');
+      return;
+    }
+
+    // Find the current word being typed
+    const words = val.split(/\s+/);
+    const currentWord = words[words.length - 1];
+
+    if (currentWord) {
+      const match = Array.from(usedWords).find(w => w.toLowerCase().startsWith(currentWord.toLowerCase()) && w.toLowerCase() !== currentWord.toLowerCase());
+      if (match) {
+        // Only suggest the remainder of the word
+        const remainder = match.substring(currentWord.length);
+        setSuggestion(remainder);
+      } else {
+        setSuggestion('');
+      }
+    } else {
+      setSuggestion('');
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Tab' && suggestion) {
+      e.preventDefault();
+      setLocalValue(localValue + suggestion);
+      setSuggestion('');
+    } else if (e.key === 'Enter') {
+      onChange(localValue);
+      if (onBlur) onBlur();
+    }
+  };
+
+  const handleBlur = () => {
+    onChange(localValue);
+    if (onBlur) onBlur();
+  };
+
+  return (
+    <div className="relative inline-block w-full">
+      <input
+        type="text"
+        value={localValue}
+        onChange={handleChange}
+        onKeyDown={handleKeyDown}
+        onBlur={handleBlur}
+        className="w-full bg-transparent border-b border-gray-300 px-1 py-0.5 text-xs focus:outline-none focus:border-blue-500 relative z-10"
+        style={{ color: 'inherit' }}
+        autoFocus
+      />
+      {suggestion && (
+        <div
+          className="absolute left-0 top-0 w-full px-1 py-0.5 text-xs pointer-events-none whitespace-pre"
+          style={{ zIndex: 5 }}
+        >
+          <span className="invisible">{localValue}</span>
+          <span className="text-gray-400">{suggestion}</span>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const TimeTrackingApp = () => {
   // State variables
   const [projects, setProjects] = useState([]);
@@ -132,6 +217,8 @@ const TimeTrackingApp = () => {
   const [currentTimer, setCurrentTimer] = useState(null);
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [activeTab, setActiveTab] = useState('tracking');
+  const [showComments, setShowComments] = useState(false);
+  const [editingCommentGroup, setEditingCommentGroup] = useState(null);
   
   // Week navigation state
   const [selectedWeekOffset, setSelectedWeekOffset] = useState(0);
@@ -733,6 +820,18 @@ const TimeTrackingApp = () => {
   };
 
   // ⚡ Bolt: Memoize time entries grouped by date to optimize O(N) searches
+  // Comment update function
+  const updateComment = async (entryIds, newComment) => {
+    if (window.electronAPI) {
+      try {
+        await window.electronAPI.updateTimeEntriesComment(entryIds, newComment);
+        loadTimeEntries();
+      } catch (error) {
+        console.error('Error updating comments:', error);
+      }
+    }
+  };
+
   // Data retrieval functions
   const entriesByDate = useMemo(() => {
     const map = new Map();
@@ -770,14 +869,18 @@ const TimeTrackingApp = () => {
         totalDayTime += entry.duration;
         totalWeekTime += entry.duration;
 
-        if (accumulated[entry.project_id]) {
-          accumulated[entry.project_id].duration += entry.duration;
+        const accKey = `${entry.project_id}_${entry.comment || ''}`;
+        if (accumulated[accKey]) {
+          accumulated[accKey].duration += entry.duration;
+          accumulated[accKey].entryIds.push(entry.id);
         } else {
-          accumulated[entry.project_id] = {
+          accumulated[accKey] = {
             projectId: entry.project_id,
             projectName: entry.project_name,
             projectColor: entry.project_color,
-            duration: entry.duration
+            duration: entry.duration,
+            comment: entry.comment || '',
+            entryIds: [entry.id]
           };
         }
       }
@@ -874,7 +977,7 @@ const TimeTrackingApp = () => {
       return result;
     };
     
-    let csvContent = "Project,Date,Hours,Type\n";
+    let csvContent = "Project,Date,Hours,Type,Comment\n";
     
     const accumulatedData = {};
     
@@ -883,7 +986,7 @@ const TimeTrackingApp = () => {
       const entries = getTimeForDate(date);
       
       entries.forEach(entry => {
-        const key = `${entry.project_name}_${dateStr}`;
+        const key = `${entry.project_name}_${dateStr}_${entry.comment || ''}`;
         
         if (accumulatedData[key]) {
           accumulatedData[key].hours += entry.duration / 3600;
@@ -893,7 +996,8 @@ const TimeTrackingApp = () => {
             projectName: entry.project_name,
             date: dateStr,
             hours: entry.duration / 3600,
-            types: new Set([entry.type])
+            types: new Set([entry.type]),
+            comment: entry.comment || ''
           };
         }
       });
@@ -904,7 +1008,8 @@ const TimeTrackingApp = () => {
       const formattedDate = item.date;
       const projectName = escapeCsvField(item.projectName);
       const types = escapeCsvField(Array.from(item.types).join('+'));
-      csvContent += `${projectName},${formattedDate},${hours},${types}\n`;
+      const comment = escapeCsvField(item.comment);
+      csvContent += `${projectName},${formattedDate},${hours},${types},${comment}\n`;
     });
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -921,6 +1026,19 @@ const TimeTrackingApp = () => {
       URL.revokeObjectURL(url);
     }
   };
+
+  // Extract all unique used words from comments
+  const usedWords = useMemo(() => {
+    const words = new Set();
+    timeEntries.forEach(entry => {
+      if (entry.comment) {
+        entry.comment.split(/\s+/).forEach(w => {
+          if (w.trim()) words.add(w.trim());
+        });
+      }
+    });
+    return words;
+  }, [timeEntries]);
 
   // Filter active projects
   const activeProjects = useMemo(() => projects.filter(p => p.status === 'active'), [projects]);
@@ -1159,14 +1277,23 @@ const TimeTrackingApp = () => {
                 </div>
               </div>
 
-              {/* Export Button */}
-              <button
-                onClick={exportData}
-                className="w-full flex items-center justify-center space-x-2 bg-green-500 text-white py-2 px-4 rounded-lg hover:bg-green-600 transition-colors"
-              >
-                <DownloadIcon />
-                <span className="text-sm">Export {getWeekDisplayText()}</span>
-              </button>
+              {/* Actions Row */}
+              <div className="flex space-x-2">
+                <button
+                  onClick={() => setShowComments(!showComments)}
+                  className={`flex-1 flex items-center justify-center space-x-2 py-2 px-4 rounded-lg transition-colors text-sm ${showComments ? 'bg-blue-100 text-blue-700 hover:bg-blue-200' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                >
+                  <ChatIcon />
+                  <span>Comments</span>
+                </button>
+                <button
+                  onClick={exportData}
+                  className="flex-1 flex items-center justify-center space-x-2 bg-green-500 text-white py-2 px-4 rounded-lg hover:bg-green-600 transition-colors"
+                >
+                  <DownloadIcon />
+                  <span className="text-sm">Export</span>
+                </button>
+              </div>
               
               {/* Week Overview */}
               <div className="space-y-2">
@@ -1188,22 +1315,57 @@ const TimeTrackingApp = () => {
                         </div>
                       </div>
                       <div className="space-y-1">
-                        {accumulatedEntries.map((entry, entryIndex) => (
-                          <div key={entryIndex} className="flex items-center justify-between text-xs">
-                            <div className="flex items-center space-x-2">
-                              <div 
-                                className="w-2 h-2 rounded-full project-color-dot"
-                                style={{ backgroundColor: entry.projectColor }}
-                              ></div>
-                              <span className="truncate">{entry.projectName}</span>
-                              {/* Show indicator for deleted projects */}
-                              {!activeProjectIds.has(entry.projectId) && (
-                                <span className="text-xs text-gray-400 italic">(deleted)</span>
+                        {accumulatedEntries.map((entry, entryIndex) => {
+                          const groupKey = `${date.getTime()}_${entry.projectId}_${entryIndex}`;
+                          const isEditing = editingCommentGroup === groupKey;
+
+                          return (
+                            <div key={entryIndex} className="flex flex-col text-xs">
+                              <div className="flex items-center justify-between mt-1">
+                                <div className="flex items-center space-x-2">
+                                  <div
+                                    className="w-2 h-2 rounded-full project-color-dot"
+                                    style={{ backgroundColor: entry.projectColor }}
+                                  ></div>
+                                  <span className="truncate">{entry.projectName}</span>
+                                  {!activeProjectIds.has(entry.projectId) && (
+                                    <span className="text-xs text-gray-400 italic">(deleted)</span>
+                                  )}
+                                </div>
+                                <span className="text-gray-500">{formatHours(entry.duration)}</span>
+                              </div>
+                              {showComments && (
+                                <div className="ml-4 mt-1">
+                                  {isEditing ? (
+                                    <CommentInput
+                                      value={entry.comment}
+                                      onChange={(newComment) => updateComment(entry.entryIds, newComment)}
+                                      usedWords={usedWords}
+                                      onBlur={() => setEditingCommentGroup(null)}
+                                    />
+                                  ) : (
+                                    <div
+                                      className="text-gray-500 italic cursor-pointer hover:bg-gray-50 px-1 rounded min-h-[16px]"
+                                      onClick={() => setEditingCommentGroup(groupKey)}
+                                    >
+                                      {entry.comment ? (
+                                        <div className="flex items-center space-x-1">
+                                          <ChatIcon />
+                                          <span>{entry.comment}</span>
+                                        </div>
+                                      ) : (
+                                        <div className="flex items-center space-x-1 opacity-50">
+                                          <ChatIcon />
+                                          <span>Add comment...</span>
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
                               )}
                             </div>
-                            <span className="text-gray-500">{formatHours(entry.duration)}</span>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   );

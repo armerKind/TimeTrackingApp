@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   addTimeEntry: (entry) => ipcRenderer.invoke('db-add-time-entry', entry),
   updateTimeEntry: (id, updates) => ipcRenderer.invoke('db-update-time-entry', id, updates),
   deleteTimeEntry: (id) => ipcRenderer.invoke('db-delete-time-entry', id),
+  updateTimeEntriesComment: (ids, comment) => ipcRenderer.invoke('db-update-time-entries-comment', ids, comment),
   
   // Global shortcuts
   onGlobalShortcut: (callback) => ipcRenderer.on('global-shortcut', callback),
