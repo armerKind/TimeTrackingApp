@@ -17,6 +17,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   
   // Global shortcuts
   onGlobalShortcut: (callback) => ipcRenderer.on('global-shortcut', callback),
+
+  // App metadata
+  getAppVersion: () => ipcRenderer.invoke('app-get-version'),
   
   // Notifications - NEW
   showNotification: (options) => ipcRenderer.invoke('show-notification', options)

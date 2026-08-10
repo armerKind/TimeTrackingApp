@@ -219,6 +219,7 @@ const TimeTrackingApp = () => {
   const [activeTab, setActiveTab] = useState('tracking');
   const [showComments, setShowComments] = useState(false);
   const [editingCommentGroup, setEditingCommentGroup] = useState(null);
+  const [appVersion, setAppVersion] = useState('');
   
   // Week navigation state
   const [selectedWeekOffset, setSelectedWeekOffset] = useState(0);
@@ -300,6 +301,12 @@ const TimeTrackingApp = () => {
     loadProjects();
     loadDeletedProjects();
     loadTimeEntries();
+
+    if (window.electronAPI && window.electronAPI.getAppVersion) {
+      window.electronAPI.getAppVersion()
+        .then((version) => setAppVersion(version || ''))
+        .catch(() => setAppVersion(''));
+    }
   }, []);
 
   // Add a ref for debouncing and processing state
@@ -1049,7 +1056,14 @@ const TimeTrackingApp = () => {
       <div className="bg-white shadow-lg">
         {/* Header */}
         <div className="border-b border-gray-200 p-4">
-          <h1 className="text-lg font-bold text-gray-900 mb-3">Time Tracking</h1>
+          <div className="flex items-center justify-between mb-3">
+            <h1 className="text-lg font-bold text-gray-900">Time Tracking</h1>
+            {appVersion && (
+              <span className="text-xs text-gray-600 bg-gray-100 px-2 py-1 rounded-full">
+                v{appVersion}
+              </span>
+            )}
+          </div>
           
           {/* Tabs */}
           <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">

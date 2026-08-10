@@ -368,6 +368,11 @@ function setupIpcHandlers() {
     return false;
   }, false);
 
+  // App metadata
+  handleIpc('app-get-version', () => {
+    return app.getVersion();
+  }, 'unknown');
+
   // Get projects - only return active projects
   handleIpc('db-get-projects', () => {
     return db.prepare('SELECT * FROM projects WHERE status = ? ORDER BY id').all('active');
