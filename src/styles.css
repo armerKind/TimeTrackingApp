@@ -100,10 +100,23 @@ body {
 /* Flexbox */
 .flex { display: flex; }
 .flex-1 { flex: 1 1 0%; }
+.inline-block { display: inline-block; }
 .items-center { align-items: center; }
 .justify-between { justify-content: space-between; }
 .justify-center { justify-content: center; }
 .justify-end { justify-content: flex-end; }
+.min-w-0 { min-width: 0; }
+.shrink-0 { flex-shrink: 0; }
+
+/* Positioning */
+.relative { position: relative; }
+.absolute { position: absolute; }
+.left-0 { left: 0; }
+.top-0 { top: 0; }
+.z-10 { z-index: 10; }
+.pointer-events-none { pointer-events: none; }
+.whitespace-pre { white-space: pre; }
+.invisible { visibility: hidden; }
 
 /* Spacing between elements */
 .space-x-1 > * + * { margin-left: 0.25rem; }
@@ -265,6 +278,38 @@ input[type="number"]::-webkit-inner-spin-button {
 
 .project-color-dot {
   border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+/* Week overview readability */
+.week-entry {
+  padding: 0.25rem 0;
+}
+
+.week-entry + .week-entry {
+  border-top: 1px dashed #e5e7eb;
+  margin-top: 0.25rem;
+}
+
+.week-entry-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.week-entry-duration {
+  font-variant-numeric: tabular-nums;
+}
+
+.week-entry-comment-wrap {
+  margin-left: 1rem;
+  margin-top: 0.25rem;
+}
+
+.week-entry-comment {
+  min-height: 1.5rem;
+  display: flex;
+  align-items: center;
 }
 
 /* Responsive adjustments */

@@ -192,7 +192,7 @@ const CommentInput = ({ value, onChange, usedWords, onBlur }) => {
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
-        className="w-full bg-transparent border-b border-gray-300 px-1 py-0.5 text-xs focus:outline-none focus:border-blue-500 relative z-10"
+        className="w-full bg-white border border-gray-300 px-2 py-1 text-xs rounded focus:outline-none focus:border-blue-500 relative z-10"
         style={{ color: 'inherit' }}
         autoFocus
       />
@@ -1320,22 +1320,22 @@ const TimeTrackingApp = () => {
                           const isEditing = editingCommentGroup === groupKey;
 
                           return (
-                            <div key={entryIndex} className="flex flex-col text-xs">
-                              <div className="flex items-center justify-between mt-1">
-                                <div className="flex items-center space-x-2">
+                            <div key={entryIndex} className="week-entry text-xs">
+                              <div className="week-entry-main">
+                                <div className="week-entry-left flex items-center space-x-2 flex-1 min-w-0">
                                   <div
                                     className="w-2 h-2 rounded-full project-color-dot"
                                     style={{ backgroundColor: entry.projectColor }}
                                   ></div>
-                                  <span className="truncate">{entry.projectName}</span>
+                                  <span className="truncate flex-1">{entry.projectName}</span>
                                   {!activeProjectIds.has(entry.projectId) && (
                                     <span className="text-xs text-gray-400 italic">(deleted)</span>
                                   )}
                                 </div>
-                                <span className="text-gray-500">{formatHours(entry.duration)}</span>
+                                <span className="text-gray-500 ml-2 shrink-0 week-entry-duration">{formatHours(entry.duration)}</span>
                               </div>
                               {showComments && (
-                                <div className="ml-4 mt-1">
+                                <div className="week-entry-comment-wrap">
                                   {isEditing ? (
                                     <CommentInput
                                       value={entry.comment}
@@ -1345,13 +1345,13 @@ const TimeTrackingApp = () => {
                                     />
                                   ) : (
                                     <div
-                                      className="text-gray-500 italic cursor-pointer hover:bg-gray-50 px-1 rounded min-h-[16px]"
+                                      className="week-entry-comment text-gray-500 italic cursor-pointer hover:bg-gray-50 px-2 py-1 rounded"
                                       onClick={() => setEditingCommentGroup(groupKey)}
                                     >
                                       {entry.comment ? (
-                                        <div className="flex items-center space-x-1">
+                                        <div className="flex items-center space-x-1 min-w-0">
                                           <ChatIcon />
-                                          <span>{entry.comment}</span>
+                                          <span className="truncate">{entry.comment}</span>
                                         </div>
                                       ) : (
                                         <div className="flex items-center space-x-1 opacity-50">
