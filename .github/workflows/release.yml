@@ -75,6 +75,7 @@ jobs:
         files: |
           dist/*.exe
           dist/*.yml
+          dist/*.blockmap
         body: |
           ## 🎉 Time Tracking App Release ${{ github.ref_name }}
           

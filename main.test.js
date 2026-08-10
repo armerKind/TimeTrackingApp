@@ -1,7 +1,11 @@
 
 jest.mock('electron-updater', () => ({
   autoUpdater: {
-    checkForUpdatesAndNotify: jest.fn()
+    checkForUpdatesAndNotify: jest.fn().mockResolvedValue(undefined),
+    on: jest.fn(),
+    quitAndInstall: jest.fn(),
+    autoDownload: true,
+    autoInstallOnAppQuit: true
   }
 }));
 const { ipcMain } = require('electron');
@@ -21,6 +25,7 @@ jest.mock('electron', () => {
       getPath: jest.fn().mockReturnValue('/mock/path'),
       whenReady: jest.fn().mockResolvedValue(),
       getVersion: jest.fn().mockReturnValue('1.0.3'),
+      isPackaged: true,
       setAppUserModelId: jest.fn(),
       on: jest.fn(),
       exit: jest.fn(),

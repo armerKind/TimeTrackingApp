@@ -40,7 +40,7 @@
     ],
     "publish": {
       "provider": "github",
-      "publishAutoUpdate": false
+      "publishAutoUpdate": true
     },
     "directories": {
       "output": "dist"

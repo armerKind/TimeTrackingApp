@@ -6,6 +6,37 @@ const { autoUpdater } = require('electron-updater');
 
 let mainWindow;
 let db;
+let isInstallingUpdate = false;
+
+function setupAutoUpdater() {
+  // Portable target does not support electron-updater on Windows.
+  if (process.env.PORTABLE_EXECUTABLE_FILE) {
+    console.log('Skipping auto-updater: running portable build');
+    return;
+  }
+
+  if (!app.isPackaged) {
+    console.log('Skipping auto-updater: development mode');
+    return;
+  }
+
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+
+  autoUpdater.on('error', (error) => {
+    console.error('Auto-updater error:', error);
+  });
+
+  autoUpdater.on('update-downloaded', () => {
+    console.log('Update downloaded, preparing to install');
+    isInstallingUpdate = true;
+    autoUpdater.quitAndInstall(false, true);
+  });
+
+  autoUpdater.checkForUpdatesAndNotify().catch((error) => {
+    console.error('Failed to check for updates:', error);
+  });
+}
 
 function ensureDatabaseDirectory() {
   // Use Documents folder instead of userData for OneDrive sync
@@ -130,8 +161,8 @@ app.whenReady().then(() => {
   createWindow();
   setupIpcHandlers();
 
-  // Check for updates
-  autoUpdater.checkForUpdatesAndNotify();
+  // Check for updates once app is ready.
+  setupAutoUpdater();
 
   // Register shortcuts after window is fully loaded
   mainWindow.webContents.once('did-finish-load', () => {
@@ -164,6 +195,10 @@ app.whenReady().then(() => {
 });
 
 app.on('before-quit', async (event) => {
+  if (isInstallingUpdate) {
+    return;
+  }
+
   // Prevent immediate quit to allow timer saving
   event.preventDefault();
   
