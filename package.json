@@ -1,6 +1,6 @@
 {
   "name": "timetracking-app",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Portable Time Tracking Application",
   "main": "main.js",
   "scripts": {
