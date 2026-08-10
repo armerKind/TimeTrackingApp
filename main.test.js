@@ -1,7 +1,7 @@
 
 jest.mock('electron-updater', () => ({
   autoUpdater: {
-    checkForUpdatesAndNotify: jest.fn().mockResolvedValue(undefined),
+    checkForUpdates: jest.fn().mockResolvedValue(undefined),
     on: jest.fn(),
     quitAndInstall: jest.fn(),
     autoDownload: true,
@@ -53,7 +53,9 @@ jest.mock('electron', () => {
       }),
       handlers
     },
-    Notification: jest.fn()
+    Notification: Object.assign(jest.fn(), {
+      isSupported: jest.fn().mockReturnValue(true)
+    })
   };
 });
 

@@ -7,6 +7,31 @@ const { autoUpdater } = require('electron-updater');
 let mainWindow;
 let db;
 let isInstallingUpdate = false;
+let updateCheckInterval = null;
+
+function showNativeNotification(title, body) {
+  if (!Notification.isSupported()) {
+    return;
+  }
+
+  const notification = new Notification({
+    title,
+    body,
+    icon: path.join(__dirname, 'assets/icon.png'),
+    silent: false
+  });
+
+  notification.show();
+}
+
+async function checkForUpdates() {
+  try {
+    await autoUpdater.checkForUpdates();
+  } catch (error) {
+    console.error('Failed to check for updates:', error);
+    showNativeNotification('Update Check Failed', 'Could not check for updates. Will retry automatically.');
+  }
+}
 
 function setupAutoUpdater() {
   // Portable target does not support electron-updater on Windows.
@@ -23,19 +48,45 @@ function setupAutoUpdater() {
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
 
-  autoUpdater.on('error', (error) => {
-    console.error('Auto-updater error:', error);
+  autoUpdater.on('checking-for-update', () => {
+    console.log('Checking for updates...');
+    showNativeNotification('Time Tracking', 'Checking for updates...');
   });
 
-  autoUpdater.on('update-downloaded', () => {
+  autoUpdater.on('update-available', (info) => {
+    console.log(`Update available: ${info.version}`);
+    showNativeNotification('Update Found', `Version ${info.version} is downloading in the background.`);
+  });
+
+  autoUpdater.on('update-not-available', () => {
+    console.log('No updates available');
+    showNativeNotification('Time Tracking', 'You are on the latest version.');
+  });
+
+  autoUpdater.on('error', (error) => {
+    console.error('Auto-updater error:', error);
+    showNativeNotification('Updater Error', 'Auto-update encountered an error. Retrying shortly.');
+
+    setTimeout(() => {
+      checkForUpdates();
+    }, 2 * 60 * 1000);
+  });
+
+  autoUpdater.on('update-downloaded', (info) => {
     console.log('Update downloaded, preparing to install');
+    showNativeNotification('Update Ready', `Version ${info.version} will be installed now.`);
     isInstallingUpdate = true;
     autoUpdater.quitAndInstall(false, true);
   });
 
-  autoUpdater.checkForUpdatesAndNotify().catch((error) => {
-    console.error('Failed to check for updates:', error);
-  });
+  // Initial check shortly after startup, then periodic checks.
+  setTimeout(() => {
+    checkForUpdates();
+  }, 10 * 1000);
+
+  updateCheckInterval = setInterval(() => {
+    checkForUpdates();
+  }, 60 * 60 * 1000);
 }
 
 function ensureDatabaseDirectory() {
@@ -235,6 +286,11 @@ app.on('window-all-closed', () => {
 });
 
 app.on('will-quit', () => {
+  if (updateCheckInterval) {
+    clearInterval(updateCheckInterval);
+    updateCheckInterval = null;
+  }
+
   globalShortcut.unregisterAll();
   if (db) {
     db.close();
