@@ -24,8 +24,7 @@
   "devDependencies": {
     "electron": "^28.0.0",
     "electron-builder": "^24.9.1",
-    "jest": "^30.4.2",
-    "playwright": "^1.62.1"
+    "jest": "^30.4.2"
   },
   "dependencies": {
     "better-sqlite3": "^9.2.2",
